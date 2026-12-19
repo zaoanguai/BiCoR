@@ -1,0 +1,35 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{libertine}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{233F55}
+\definecolor{sea}{HTML}{006D70}
+\definecolor{amber}{HTML}{B4481B}
+\definecolor{blue}{HTML}{315F9C}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small,text=ink]
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=32pt},
+ width=145pt,height=91pt,scale only axis,axis lines=left,axis line style={ink!75},tick align=outside,tick style={ink!60},
+ major grid style={ink!15},ymajorgrids,xtick={32,128,512,1024},xticklabels={32,128,512,1024},xmode=log,log basis x=2,
+ xmin=23,xmax=1480,ymode=log, ymin=.03,ymax=32,ytick={.1,1,10},yticklabels={0.1,1,10},
+ xlabel={Standing queries},tick label style={font=\sffamily\footnotesize},title style={font=\sffamily\bfseries\small},
+ legend style={draw=none,legend columns=4,font=\sffamily\small,/tikz/every even column/.append style={column sep=9pt}}]
+\nextgroupplot[title={(a) NY},ylabel={Total CPU (s)},legend to name=sharedlegend]
+\addplot[sea,very thick,mark=*] table[x=n,y=cpu,col sep=comma]{NY.csv};
+\addplot[blue,thick,densely dashed,mark=square*] table[x=n,y=bcast,col sep=comma]{NY.csv};
+\addplot[amber,thick,mark=triangle*] table[x=n,y=rebuild,col sep=comma]{NY.csv};
+\addplot[ink,thick,dashdotted,mark=diamond*] table[x=n,y=private,col sep=comma]{NY.csv};
+\legend{BiCoR,Scan all,Recompute,Private}
+\nextgroupplot[title={(b) FLA}]
+\addplot[sea,very thick,mark=*] table[x=n,y=cpu,col sep=comma]{FLA.csv};
+\addplot[blue,thick,densely dashed,mark=square*] table[x=n,y=bcast,col sep=comma]{FLA.csv};
+\addplot[amber,thick,mark=triangle*] table[x=n,y=rebuild,col sep=comma]{FLA.csv};
+\addplot[ink,thick,dashdotted,mark=diamond*] table[x=n,y=private,col sep=comma]{FLA.csv};
+\nextgroupplot[title={(c) FLA bound storage (MiB)},ymin=5,ymax=350,ytick={10,30,100,300},yticklabels={10,30,100,300}]
+\addplot[sea,very thick,mark=*] table[x=n,y=sharedmem,col sep=comma]{FLA.csv};
+\addplot[ink,thick,dashdotted,mark=diamond*] table[x=n,y=privmem,col sep=comma]{FLA.csv};
+\end{groupplot}
+\node[anchor=south] at ([yshift=18pt]group c2r1.north) {\ref{sharedlegend}};
+\end{tikzpicture}
+\end{document}

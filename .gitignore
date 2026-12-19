@@ -1,0 +1,13 @@
+/bin/
+/work/
+/maps/
+/data/
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.fdb_latexmk
+*.fls
+*.pdf
+.env*
+.venv/

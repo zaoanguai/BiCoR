@@ -1,0 +1,12 @@
+3,10 sxt  4,8 svwt  5,6 st  6,4 svwzt  
+m=12 Dt=13 limit=6
+policy 1 full scans=6 edges=11 at sxuvwr
+3,10 sxt  4,8 svwt  5,7 srt  6,4 svwzt  
+policy 3 full scans=5 edges=9 at suvwr
+3,10 sxt  4,8 svwt  5,7 srt  6,4 svwzt  
+policy 4 full scans=5 edges=9 at suvwr
+3,10 sxt  4,8 svwt  5,7 srt  6,4 svwzt  
+policy 2 full scans=5 edges=9 at suvwr
+3,10 sxt  4,8 svwt  5,7 srt  6,4 svwzt  
+hits=1 discarded edges=6 restarts=1 fallback queries=1 fresh=1
+3,10 sxt  4,8 svwt  5,7 srt  6,4 svwzt  
