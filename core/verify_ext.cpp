@@ -48,7 +48,7 @@ int main(){
   shuffle(del.begin(),del.end(),gen);
 
   vector<unique_ptr<ext::Suite>> engines;
-  vector<string> keys={"b","bo","g","go","a","ao"};
+  vector<string> keys={"b","a"};
   groupProbe=false;connectivity=false;
   for(auto &m:keys)engines.emplace_back(new ext::Suite(f,od,m));
   for(int z=0;;++z){

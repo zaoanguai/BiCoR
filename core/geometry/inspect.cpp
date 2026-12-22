@@ -99,6 +99,8 @@ struct Shape{
 };
 int main(int argc,char**argv){
  assert(argc==3);ios::sync_with_stdio(false);cin.tie(nullptr);
+ // The closed-form count is for the registration bounds held fixed.
+ refresh=false;
  string name=argv[1];int n=stoi(argv[2]); Case test(name,n);
  auto& od=test.od; auto& f=test.f;Engine engine(f,od,"bounded");
  vector<Costs> gold(n);RepairSpace wp,wd;
@@ -120,12 +122,11 @@ int main(int argc,char**argv){
    recorder=&D;auto ad=fastRepair<2>(wd,f,s,t,h,p,INF,INF,INF,4);recorder=nullptr;
    assert(!ap.restarted&&!ad.restarted&&valid(ap.paths,gold[i],f,s,t)&&valid(ad.paths,gold[i],f,s,t));
    assert(I(P.size())==ap.exp&&I(D.size())==ad.exp);
-   I beta=INF;for(auto e:f.r[t])beta=min(beta,I(e.y));
    I gone=0,edges=0,dp=0,pp=0;
    size_t pos=0;
    for(auto tr:D){
     auto [v,u,c]=tr;auto lb=h.get(v);
-    I X=u+lb.x,Y=c+max(beta,lb.y);
+    I X=u+lb.x,Y=c+lb.y;
     auto it=lower_bound(gold[i].begin(),gold[i].end(),Pair{X,0});
     I prior=it==gold[i].begin()?INF:prev(it)->second;
     assert(Y<min(a.D(X),prior));

@@ -1,69 +1,68 @@
-"""Format the eight numerical tables from unrounded aggregated records."""
+"""Typeset the numerical tables directly from full-precision summaries."""
+import csv,sys,statistics
 from pathlib import Path
-import csv
-import sys
-
-root = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'results'
-def data(folder,name,*keys):
-    path = root/folder
-    if (path/'tables').is_dir():
-        path /= 'tables'
-    with open(path/(name+'.csv')) as f:
-        return {tuple(row[k] for k in keys):row for row in csv.DictReader(f)}
-
-def table(n,name,header,rows):
-    print(f'## Table {n} · {name}\n')
-    print('| '+' | '.join(header)+' |')
-    print('|:---|'+'---:|'*(len(header)-1))
-    for row in rows:
-        assert len(row)==len(header)
-        print('| '+' | '.join(str(k) for k in row)+' |')
+root=Path(sys.argv[1]).resolve()
+out=root/'rows';out.mkdir(exist_ok=True)
+def read(name):
+    with open(root/'main'/'tables'/(name+'.csv')) as f:return list(csv.DictReader(f))
+S={(x['case'],x['method']):x for x in read('summary')}
+C={x['method']:x for x in read('common_summary')}
+T={(x['case'],x['base'],x['metric']):x for x in read('effects')}
+M={x['case']:x for x in read('micro')}
+A={(x['panel'],x['method']):x for x in read('multi_summary')}
+def f(x,k):return float(x[k])
+def cell(x,k,p=3):return f'{f(x,k):,.{p}f}'
+def save(k,rows):
+    with (out/(k+'.tex')).open('w') as file:
+        for row in rows:print((' & '.join(row)+r'\\') if isinstance(row,list) else row,file=file)
+        print(r'\bottomrule',file=file)
+def mainrow(label,r):return [label]+[cell(r,k,p) for k,p in [('init',3),('update',3),('total',3),('p99',2),('rss',1)]]
+labels={'d':'BiCoR','rebuild':'Recompute','gl':'Grouped L2','boba':'BOBA*','adaptive':'Adaptive A*','l2':'BOS-A* L2','mp':'MP+','old':'Pairwise repair'}
+order=['rebuild','gl','boba','adaptive','d']
+save('mainrows',[mainrow(labels[a],S['combined',a]) for a in order])
+save('solverrows',[mainrow(labels[a],C[a]) for a in ['l2','mp','old','rebuild','d']])
+cases={'check':'Seed 17','s31':'Seed 31','s53':'Seed 53','base':r'32--64 hops, 1\%','far':r'96--128 hops, 1\%','long':r'80--112 hops, 2\%','age':r'32--64 hops, 5\%','safe5':'6 hits per batch','safe10':'13 hits per batch','safe30':'38 hits per batch'}
+rows=[]
+for c,label in cases.items():
+    if c in ['base','long','safe5']:rows.append(r'\midrule')
+    r=S[c,'d']
+    rows.append([label,f"{100*f(r,'dirty')/f(r,'notify'):.2f}"+r'\%',cell(S[c,'rebuild'],'update'),cell(r,'update'),cell(T[c,'rebuild','update'],'saved',1)+r'\%'])
+save('stressrows',rows)
+mods={'d':'Full BiCoR','current':'version reuse','trivial':'distance guidance','frozen':'fallback refresh','clip':'shared cutoffs','nox':'primary limit $X$','noy':'secondary limit $Y$','o':'interior dominance','b':'both limits','defer':'enqueue test','idorder':'$h_v$ ordering','goal':'early settlement','p110':'traversal checks','broadcast':'posting index'}
+rows=[]
+for a,label in mods.items():
+    if a in ['current','nox','defer','p110']:rows.append(r'\midrule')
+    x=S['combined',a]
+    rows.append([r'\textbf{Full BiCoR}' if a=='d' else label,f"{f(x,'scans')/1e6:.3f}",cell(x,'sweeps',1),cell(x,'update'),'---' if a=='d' else f"{f(T['combined',a,'update'],'delta'):+.2f}"])
+    if a=='d': rows[-1].append('---')
+    else:
+        t=T['combined',a,'update']
+        rows[-1].append(f"$[{f(t,'delta_low'):.2f},{f(t,'delta_high'):.2f}]$")
+save('ablationrows',rows)
+micros={'rand':'Random','frag':'Targeted','check':'Seed 17','s31':'Seed 31','s53':'Seed 53','far':'96--128 hops','long':'80--112 hops','age':r'5\% deletion','safe30':'38 hits','native':'Road','iid':'Independent','neg':'Negative'}
+rows=[]
+for c,label in micros.items():
+    if c in ('check','far','native'): rows.append(r'\midrule')
+    rows.append([label,cell(M[c],'attempts',0),cell(M[c],'d',2),cell(M[c],'p',2),cell(M[c],'saving',2)+r'\%'])
+save('microrows',rows)
+save('runrows',[[str(k)]+[cell(A[f'K{k}_{n}','d'],'saved',2) for n in (4,16)]+[cell(A[f'K{k}_16',a],'retry',0) for a in ('d','bounded')] for k in (2,4,8)])
+history_rows=[]
+for key,label in [('rand','Random'),('frag','Targeted')]:
+    group=[A[key,m] for m in ('rebuild','d','bounded')]
+    saved=100*(1-f(group[2],'update')/f(group[1],'update'))
+    history_rows.append([label]+[cell(x,'update') for x in group]+[f'{saved:.2f}'+r'\%'])
+save('historyrows',history_rows)
+print('# BiCoR measurement results\n')
+print('All CPU entries use seconds except for fixed repair calls. Batch P99 uses milliseconds. Memory uses MiB. Negative changes in the ablation table mean less CPU when disabled.\n')
+pairs=[('Network inputs and results','networks','Map | V | E | Mean | Max | Hits | Multi | R update | L2 update | BiCoR update | R total | L2 total | BiCoR total'),('Main results','mainrows','Method | Init | Updates | Total | P99 | RSS'),('Per-query comparison','solverrows','Method | Init | Updates | Total | P99 | RSS'),('Workloads','stressrows','History | Routed | Recompute | BiCoR | Saved'),('Component ablations','ablationrows','Removed | Scans (M) | Preparations | Updates | Change (%) | 95% interval'),('Matched multi-run calls','microrows','History | Calls | BiCoR (ms) | BiCoR-P (ms) | Saved'),('Complete online histories','historyrows','Workload | Recompute (s) | BiCoR (s) | BiCoR-P (s) | Saved'),('Controlled failures','runrows','Runs | One source (%) | Four sources (%) | BiCoR fallbacks | BiCoR-P fallbacks')]
+for i,(title,name,header) in enumerate(pairs,1):
+    number=['1','2','3','4','5','6(a)','6(b)','7'][i-1]
+    print(f'## Table {number}. {title}\n\n| {header} |')
+    print('|'+'---|'*(1+header.count('|')))
+    for line in ((root/'figures' if name=='networks' else out)/(name+'.tex')).read_text().splitlines():
+        if ' & ' in line:print('| '+line.rstrip('\\').replace(' & ',' | ').replace(r'\%','%').replace(r'\textbf{Full BiCoR}','Full BiCoR').replace('---','—').replace('--','–')+' |')
     print()
-
-def fmt(x,n=3):
-    return f'{float(x):.{n}f}'
-def metrics(x):
-    return [fmt(x[k],n) for k,n in zip(('init','update','total','p99','rss'),(3,3,3,2,1))]
-def saved(b,d):
-    return 100*(1-float(d)/float(b))
-
-online=data('main','summary','case','method')
-extra=data('extended','summary','method')
-solvers=data('main','common_summary','method')
-bounds=data('bounds','ablation','method')
-multi=data('main','multi_summary','panel','method')
-micro=data('main','micro','case')
-main={m:r for (c,m),r in online.items() if c=='check'}
-assert metrics(main['d'])==metrics(extra['d',])
-print('# Paper tables\n\nCPU times in seconds unless indicated. P99 is batch wall time in ms. RSS is incremental memory in MiB.\n')
-source=root/'figures/networks.tex'
-if not source.exists():source=Path(__file__).resolve().parents[1]/'figures/networks.tex'
-table(1,'Network summaries',['Map','Vertices','Edges','Mean','Max','Routed','Multi','Update R','Update L2','Update BiCoR','Total R','Total L2','Total BiCoR'],
-      [s.rstrip('\\').split(' & ') for s in source.read_text().splitlines() if ' & ' in s])
-hdr=['Method','Init','Updates','Total','P99','RSS']
-table(2,'Eight networks',hdr,[[name,*metrics(r)] for name,r in [
-    ('Recompute',main['rebuild']),('Grouped L2',main['gl']),('BOBA*',extra['b',]),
-    ('Grouped BOBA* + Outer',extra['go',]),('Adaptive A* (bi-objective)',extra['a',]),('BiCoR',main['d'])]])
-transfer=[]
-for m,label in zip('rebuild ro rp gl glo d'.split(),['Recompute','Recompute + Outer','Recompute + Projection','Grouped L2','Grouped L2 + Outer','BiCoR']):
-    x=main[m]
-    transfer.append([label,fmt(float(x['scans'])/1e6),fmt(x['sweeps'],0),fmt(x['update']),fmt(x['total']),
-                     '—' if m=='d' else fmt(saved(x['update'],main['d']['update']),2)])
-table(3,'Transfer of pruning rules',['Method','Scans (M)','Prep','Updates','Total','Saved (%)'],transfer)
-table(4,'Three networks',hdr,[[label,*metrics(solvers[m,])] for m,label in
-    zip(['l2','mp','old','rebuild','d'],['BOS-A* L2','MP+','Pairwise repair','Recompute','BiCoR'])])
-stress=[]
-for c in 's31 s53 base far age safe5 safe10 safe30'.split():
-    x=online[c,'d']
-    stress.append([c,fmt(100*float(x['dirty'])/float(x['notify']),2),fmt(online[c,'rebuild']['update']),fmt(x['update'])])
-table(5,'Deletion profiles',['History','Routed (%)','Recompute','BiCoR'],stress)
-ablations=[]
-for m in 'd current trivial clip nox noy o defer idorder nofloor goal p011 p101 p110 broadcast'.split():
-    x=bounds[m,]
-    ablations.append([m,fmt(float(x['scans'])/1e6),fmt(x['sweeps'],0),fmt(x['update']),fmt(x['delta'],2)])
-table(6,'Removal of one mechanism at a time',['Mode','Scans (M)','Prep','Updates','Change (%)'],ablations)
-table(7,'Matched calls with separated failures',['History','Calls','BiCoR (ms)','BiCoR-P (ms)','Saved (%)'],
-    [[m,micro[m,]['attempts'],*[fmt(micro[m,][k],1) for k in ['d','p','saving']]] for m in
-      'check s31 s53 far age safe30 native iid neg long'.split()])
-table(8,'Controlled failures',['Runs','Saved 1 source (%)','Saved 4 sources (%)','BiCoR retries','BiCoR-P retries'],
-    [[k,*[fmt(multi[f'K{k}_{n}','d']['saved'],2) for n in (4,16)],*[fmt(multi[f'K{k}_16',m]['retry'],0) for m in ('d','bounded')]] for k in (2,4,8)])
+print('## Savings relative to each baseline\n\n| Method | Update CPU saved | Paired 95% interval | Total CPU saved |\n|---|---|---|---|')
+for a in order[:-1]:
+    x=T['combined',a,'update']
+    print(f"| {labels[a]} | {cell(x,'saved',2)}% | [{cell(x,'low',2)}, {cell(x,'high',2)}]% | {cell(T['combined',a,'total'],'saved',2)}% |")

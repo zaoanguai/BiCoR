@@ -12,7 +12,7 @@ grep '  cases/NY-check.ref$' "$base/inputs/cases.sha256" | sha256sum -c -
 for mode in d rebuild gl; do
  "$base/bin/joint" NY-check 512 "$mode" 0 > "$mode.csv"
 done
-python3 - "$base/results/main/map.csv" <<'PY'
+python3 - "$base/results/main/tables/map.csv" <<'PY'
 import csv,sys
 with open(sys.argv[1]) as f:
  ref={v['method']:v for v in csv.DictReader(f) if v['case']=='check' and v['map']=='NY'}

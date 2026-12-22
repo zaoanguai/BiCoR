@@ -1,0 +1,2 @@
+hot 32768 colliding_bits 1 duplicate_routes 0
+random batches 500 replacements 100000 exact membership and routing

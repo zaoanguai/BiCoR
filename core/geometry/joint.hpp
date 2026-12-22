@@ -18,7 +18,7 @@ struct Bound {
  I bytes()const{return a.capacity()*sizeof(Cell)+buckets.capacity()*sizeof(int);}
 };
 // Independent switches. Per-query allowances still batch all fallback rows.
-bool pooling=true,truncateRegion=true,connectivity=true,refresh=false,bulk=false;
+bool pooling=true,truncateRegion=true,connectivity=true,refresh=true,bulk=false;
 int divisor=2,shuffleSeed=0;
 struct Meter{
  I visited=0,raised=0,freed=0;
@@ -119,13 +119,12 @@ Out mend(const Snapshot& f,int s,int t,const Bound& h,const Front& old,I limit,I
  if(policy==1||bad)gaps.corners.emplace_back(INF,top);
  if(gaps.corners.empty())return out;
  }
- I beta=INF;for(auto e:f.r[t])beta=min(beta,I(e.y));
  struct State{I best=INF;int pred=-1;bool active=false;Cost lb{-1,-1};};
  struct Page{State a[64];};
  vector<unique_ptr<Page>> pages((f.g.size()+63)/64);
  auto at=[&](int v)->State&{
   auto &p=pages[v>>6];if(!p)p=make_unique<Page>();
-  auto &c=p->a[v&63];if(c.lb.x<0){c.lb=h.get(v);c.lb.x=min(c.lb.x,rx);c.lb.y=min(c.lb.y,by);if(v!=t)c.lb.y=max(beta,c.lb.y);}
+  auto &c=p->a[v&63];if(c.lb.x<0){c.lb=h.get(v);c.lb.x=min(c.lb.x,rx);c.lb.y=min(c.lb.y,by);}
   return c;
  };
  vector<Step> trace;Pending q;I cap=INF;
@@ -179,25 +178,7 @@ Out mend(const Snapshot& f,int s,int t,const Bound& h,const Front& old,I limit,I
 }
 // Postings list each query once per distinct witness edge. Only lost/gained
 // dependencies are removed/inserted. Intervals are derived from the old front.
-struct Inverse {
- unordered_map<Key,vector<int>> ix;
- vector<vector<Key>> keys;
- explicit Inverse(int n):keys(n){}
- void replace(int i,const Front& F){
-  vector<Key> now;
-  for(auto& [c,p]:F)for(size_t k=1;k<p.size();++k)now.push_back(edgeKey(p[k-1],p[k]));
-  sort(now.begin(),now.end());now.erase(unique(now.begin(),now.end()),now.end());
-  auto &old=keys[i];size_t a=0,b=0;
-  while(a<old.size()||b<now.size()){
-   if(b==now.size()||(a<old.size()&&old[a]<now[b])){
-    auto it=ix.find(old[a++]);if(bulk&&it==ix.end())continue;assert(it!=ix.end());auto &w=it->second;
-    auto p=find(w.begin(),w.end(),i);assert(p!=w.end());*p=w.back();w.pop_back();if(w.empty())ix.erase(it);
-   }else if(a==old.size()||now[b]<old[a])ix[now[b++]].push_back(i);
-   else ++a,++b;
-  }
-  old=move(now);
- }
-};
+#include "postings.hpp"
 #include "projection.hpp"
 struct Engine{
  RepairSpace ws;
@@ -250,9 +231,7 @@ struct Engine{
   if(init){dirty.resize(n);iota(dirty.begin(),dirty.end(),0);}
   else if(index){
    for(auto [u,v]:f.delta){
-    auto it=inv.ix.find(edgeKey(u,v));if(it==inv.ix.end())continue;
-    for(int i:it->second)if(marked[i]!=epoch)dirty.push_back(i),marked[i]=epoch;
-    if(bulk){meter.freed+=it->second.size();inv.ix.erase(it);}
+    meter.freed+=inv.take(edgeKey(u,v),epoch,marked,dirty);
    }
   }else for(int i=0;i<n;i++)if(!alive(F[i],f,od[i]))dirty.push_back(i);
   map<int,vector<int>> todo;

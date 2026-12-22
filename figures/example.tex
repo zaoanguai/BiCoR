@@ -1,0 +1,60 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{libertine}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{RGB}{37,56,70}
+\definecolor{sea}{RGB}{33,105,139}
+\definecolor{amber}{RGB}{148,70,25}
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\normalsize,text=ink,vertex/.style={draw=ink,circle,thick,fill=white,minimum size=15pt,inner sep=0pt},path/.style={draw=ink,thick,-{Stealth[length=4pt]}},cost/.style={font=\normalsize,fill=white,inner sep=.7pt}]
+\node[font=\sffamily\bfseries] at (106,153){(a) Witness paths};
+\foreach \x/\y/\a in {9/56/s,51/79/u,53/29/v,102/56/w,151/29/z,112/8/r,210/56/t}\node[vertex] (\a) at (\x,\y){$\a$};
+\node[vertex,fill=amber!10,draw=amber] (x) at (108,100){$x$};
+\draw[path,sea] (s) to[out=56,in=180]node[cost,pos=.51,above]{$1,8$}(x);
+\draw[path,sea] (x) to[out=0,in=119]node[cost,pos=.48,above]{$2,2$}(t);
+\draw[path] (x)--node[cost,right]{$2,0$}(w);
+\draw[path] (s)--node[cost,above left=-1pt]{$1,1$}(u);
+\draw[path] (u)--node[cost,above right=-1pt]{$1,3$}(w);
+\draw[path,sea] (s)--node[cost,below left=-1pt]{$1,2$}(v);
+\draw[path,sea] (v)--node[cost,below right=-1pt]{$1,1$}(w);
+\draw[path,sea](w)--node[cost,above]{$2,5$}(t);
+\draw[path,sea](w)--node[cost,below left=-1pt]{$2,1$}(z);
+\draw[path,sea](z)--node[cost,below right=-1pt]{$2,0$}(t);
+\draw[path](s) to[out=-79,in=180]node[cost,pos=.56,below]{$2,2$}(r);
+\draw[path](r) to[out=0,in=-90]node[cost,pos=.45,below]{$3,5$}(t);
+\draw[path,amber,dashed](s) .. controls (6,151) and (213,151) .. node[cost,pos=.65,above]{$5,6$}(t);
+\draw[amber,line width=1.6pt](105,125)--(114,134) (105,134)--(114,125);
+\node[font=\sffamily\bfseries] at (329,153){(b) Budget optimum};
+\begin{scope}[shift={(264,19)},x=32pt,y=15pt]
+\fill[amber!10] (2,0)rectangle(3,7);
+\foreach \y/\v in {1/4,3/6,4/7,5/8,6/9,7/10}{\draw[ink!20](0,\y)--(4.12,\y);\node[left] at (0,\y){\v};}
+\draw[path](0,0)--(4.32,0);
+\draw[path](0,0)--(0,7.8);
+\foreach \x/\v in {0/3,1/4,2/5,3/6,4/7}\node[below] at (\x,0){\v};
+\draw[sea,very thick] (0,7)--(1,7)--(1,5)--(2,5) (3,1)--(4.12,1);
+\draw[ink,dashed,thick] (2,5)--(2,3)--(3,3)--(3,1);
+\draw[amber,very thick] (2,5)--(2,4)--(3,4)--(3,1);
+\foreach \x/\y in {0/7,1/5,3/1}\fill[sea](\x,\y)circle(2.3pt);
+\fill[amber] (2,4)circle(2.3pt);
+\fill[ink](2,3)circle(2.3pt);
+\draw[amber,very thick] (-.065,5.83)--(.065,6.17) (-.065,6.17)--(.065,5.83);
+\node[anchor=west,font=\sffamily\normalsize,text=amber]at(.12,6){$x$};
+\node[anchor=west,font=\sffamily\normalsize,text=amber]at(3.05,4.1){After};
+\node[anchor=west,font=\sffamily\normalsize]at(3.05,3){Before};
+\node[rotate=90,font=\sffamily\normalsize]at(-.79,3.65){Secondary cost};
+\node[font=\sffamily\normalsize]at(2.16,-1.24){Primary budget};
+\end{scope}
+\node[font=\sffamily\bfseries] at (510,153){(c) Two failed runs};
+\begin{scope}[shift={(444,19)},x=12pt,y=8.5pt]
+ \fill[amber!21] (4,6)rectangle(6,8);
+ \foreach \y in {2,4,6,8,10,12}{\draw[ink!18](0,\y)--(10.6,\y);\node[left] at (0,\y){\y};}
+ \draw[path](0,0)--(11.1,0);\draw[path](0,0)--(0,13.75);
+ \foreach \x in {2,4,6,8,10}\node[below]at(\x,0){\x};
+ \draw[sea,very thick] (0,12)-|(4,8)-|(6,6)-|(10,.1);
+ \draw[amber,dashed,very thick](4,8)--(4,6)--(6,6);
+ \foreach \x/\y in {1/12,4/8,6/6,10/2}\fill[sea](\x,\y)circle(2.1pt);
+ \foreach \x/\y in {2/10,8/4}\draw[amber,very thick](\x-.21,\y-.29)--(\x+.21,\y+.29) (\x-.21,\y+.29)--(\x+.21,\y-.29);
+ \node[sea]at(5.6,9.1){$E^+$};\node[amber]at(4.9,5){$C$};
+ \node[above right]at(0,12.4){$Y$};\node[below]at(5.4,-1.25){Primary key $X$};
+\end{scope}
+\end{tikzpicture}
+\end{document}

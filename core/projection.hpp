@@ -44,6 +44,7 @@ struct Thresholds {
   bool lost=false;
   I top=INF,finalRight=INF;
   int runs=0;
+  auto interior=survivors.end();
   for(const auto &[c,path]:old){
    if(!check(path,c,f.g,s,t)){lost=true;continue;}
    if(lost){
@@ -52,7 +53,8 @@ struct Thresholds {
     finalRight=c.first;++runs;lost=false;
    }
    top=c.second;
-   survivors.emplace_hint(survivors.end(),c,path);
+   auto saved=survivors.emplace_hint(survivors.end(),c,path);
+   if(runs==1 && interior==survivors.end())interior=saved;
   }
   if(lost){
    if(rule==2||runs==0)append(INF,top,runs);
@@ -81,7 +83,7 @@ struct Thresholds {
   tail.clear();
   if(rule==3)cleanup=true;
   else{
-   auto it=survivors.lower_bound({first.first,0});
+   auto it=interior;
    while(it!=survivors.end()&&it->first.first<right){
     I cap=it->first.second;++it;
     tail.emplace_back(it==survivors.end()?right:min(right,it->first.first),cap);
@@ -124,7 +126,7 @@ struct RepairSpace {
   queue.last=queue.count=0;clear(heap,2048);clear(trace,16384);
   clear(windows.tail,256);clear(touched,8192);
  }
- State& get(int v,const Bound& h,int t,I beta,I rx,I by){
+ State& get(int v,const Bound& h,I rx,I by){
   auto &page=directory[v>>6];
   if(!page){
    size_t i=touched.size();
@@ -135,7 +137,7 @@ struct RepairSpace {
   if(a.stamp!=epoch){
    a.stamp=epoch;a.active=false;a.best=INF;a.pred=-1;
    a.lb=h.get(v);a.lb.x=min(a.lb.x,rx);a.lb.y=min(a.lb.y,by);
-   if(v!=t)a.lb.y=max(beta,a.lb.y);
+   
   }
   return a;
  }
@@ -161,8 +163,7 @@ Out fastRepair(RepairSpace& w,const Snapshot& f,int s,int t,const Bound& h,
  }else if(!w.windows.build(f,s,t,old,out.paths,rule))return out;
  w.begin(f.g.size());
  struct End{RepairSpace& w;~End(){w.finish();}} end{w};
- I beta=disableFloor?0:INF;if(!disableFloor)for(auto e:f.r[t])beta=min(beta,I(e.y));
- auto at=[&](int v)->RepairSpace::State&{return w.get(v,h,t,beta,rx,by);};
+ auto at=[&](int v)->RepairSpace::State&{return w.get(v,h,rx,by);};
  auto &trace=w.trace;auto &q=w.queue;auto &heap=w.heap;
  I cap=INF;
  q.add({at(s).lb.x,0,s,-1});
@@ -204,7 +205,7 @@ Out fastRepair(RepairSpace& w,const Snapshot& f,int s,int t,const Bound& h,
     I j=k-b.lb.x+e.x+v.lb.x;assert(j>=k);
     if(j==k)offer(v,e.v,c,pred);
     else{
-     if constexpr(Variant==2)if(!w.windows.permits(j,c+v.lb.y))continue;
+     if constexpr(Variant==2)if(j>=w.windows.first.first&&!w.windows.permits(j,c+v.lb.y))continue;
      q.add({j,c,e.v,pred});
     }
    }

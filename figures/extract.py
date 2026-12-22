@@ -7,8 +7,9 @@ fixed=root
 r=root/'main'/'tables'
 def rows(f):
  with open(f) as stream:return list(csv.DictReader(stream))
-data={(a['map']+'-check',a['method']):a for a in rows(r/'map.csv') if a['case']=='check'}
+data={(a['map']+'-check',a['method']):a for a in rows(r/'map.csv') if a['case']=='combined'}
 extra={a['map']:a for a in rows(r/'pairs.csv') if a['case']=='check'}
+hits={a['map']:int(float(a['dirty'])) for a in rows(r/'map.csv') if a['case']=='check' and a['method']=='d'}
 with open(d/'networks.tex','w') as out:
  for m in 'NY BAY COL FLA NW NE CAL LKS'.split():
   c=m+'-check'
@@ -18,7 +19,7 @@ with open(d/'networks.tex','w') as out:
    assert int(next(f))==0
    sizes=[int(next(f).split()[1]) for _ in range(int(next(f)))]
   assert len(sizes)==512
-  x=[m,int(v),int(e),sum(sizes)/512,max(sizes),int(float(data[c,'d']['dirty'])),int(float(data[c,'d']['changed']))]
+  x=[m,int(v),int(e),sum(sizes)/512,max(sizes),hits[m],int(float(data[c,'d']['changed']))]
   a=extra[m]
   x=x[:-1]+[int(a['multi'])]
   x.extend(float(data[c,a][metric]) for metric in ('update','total') for a in ('rebuild','gl','d'))

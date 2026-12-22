@@ -218,8 +218,7 @@ struct Suite : Engine {
   ++epoch;vector<int> dirty;
   if(init){dirty.resize(n);iota(dirty.begin(),dirty.end(),0);}
   else for(auto [u,v]:f.delta){
-   auto it=inv.ix.find(edgeKey(u,v));if(it==inv.ix.end())continue;
-   for(int i:it->second)if(marked[i]!=epoch)dirty.push_back(i),marked[i]=epoch;
+    meter.freed+=inv.take(edgeKey(u,v),epoch,marked,dirty);
   }
   map<int,vector<int>> todo;
   for(int i:dirty)todo[group[i]].push_back(i);

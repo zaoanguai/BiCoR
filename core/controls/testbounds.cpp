@@ -48,7 +48,7 @@ int main(){
   shuffle(del.begin(),del.end(),gen);
   vector<unique_ptr<Engine>> engines;
   auto configure=[&](string mode){
-   disableFloor=changeOrder=refresh=bulk=false;settleEarly=pooling=truncateRegion=connectivity=true;
+   changeOrder=refresh=bulk=false;settleEarly=pooling=truncateRegion=connectivity=true;
    shuffleSeed=0;divisor=2;policy=4;
 
  int speed=3;
@@ -71,7 +71,6 @@ int main(){
  if(mode=="noy")policy=6,mode="bounded"; // survivor staircase, primary cap only
  if(mode=="xonly")policy=7,mode="bounded"; // no survivor staircase
  if(mode=="yonly")policy=8,mode="bounded";
- if(mode=="nofloor")disableFloor=true,mode="bounded";
  if(mode=="defer")speed=2,mode="bounded";
  if(mode=="idorder")changeOrder=true,mode="bounded";
  if(mode=="goal")settleEarly=false,mode="bounded";

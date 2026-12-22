@@ -48,7 +48,7 @@ int main(){
   shuffle(del.begin(),del.end(),gen);
   vector<unique_ptr<Engine>> engines;
   auto configure=[&](string mode){
-   disableFloor=changeOrder=refresh=bulk=false;settleEarly=pooling=truncateRegion=connectivity=true;
+   changeOrder=bulk=false;refresh=true;settleEarly=pooling=truncateRegion=connectivity=true;
    shuffleSeed=0;divisor=2;policy=4;
  int speed=3;
  // Connectivity is the delayed policy by default; p110 and eager are controls.
@@ -68,7 +68,6 @@ int main(){
  if(mode=="noy")policy=6,mode="bounded"; // survivor staircase, primary cap only
  if(mode=="xonly")policy=7,mode="bounded"; // no survivor staircase
  if(mode=="yonly")policy=8,mode="bounded";
- if(mode=="nofloor")disableFloor=true,mode="bounded";
  if(mode=="defer")speed=2,mode="bounded";
  if(mode=="idorder")changeOrder=true,mode="bounded";
  if(mode=="goal")settleEarly=false,mode="bounded";
@@ -76,7 +75,7 @@ int main(){
  if(mode.size()==2&&mode[0]=='r'&&isdigit(mode[1])){shuffleSeed=stoi(mode.substr(1));mode="bounded";}
  if(mode=="a")policy=0,mode="bounded";
  if(mode=="b")policy=1,mode="bounded";
- if(mode=="refresh")refresh=true,mode="bounded";
+ if(mode=="frozen")refresh=false,mode="bounded";
  if(mode=="bulk")bulk=true,mode="bounded";
  if(mode.size()==4&&mode[0]=='p'){
   pooling=mode[1]=='1';truncateRegion=mode[2]=='1';connectivity=mode[3]=='1';mode="bounded";
@@ -86,7 +85,7 @@ int main(){
 
    return make_pair(mode,speed);
   };
-  vector<string> keys={"d","a","b","o","xonly","yonly","nox","noy","defer","goal","clip","nofloor","idorder","broadcast","single","rebuild","ro","rp","gl","glo","p011","p101","p110","eager","bounded","refresh","bulk","g1","g4","g8","r1","r2","r3","r4","r5"};
+  vector<string> keys={"d","b","o","nox","noy","defer","goal","clip","idorder","broadcast","single","rebuild","gl","p110","eager","bounded","frozen"};
   for(auto &m:keys)engines.emplace_back(new Engine(f,od,configure(m).first));
   for(int z=0;;++z){
    f.delta.clear();

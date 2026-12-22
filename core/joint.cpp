@@ -67,7 +67,6 @@ int main(int argc,char**argv){
  if(mode=="noy")policy=6,mode="bounded"; // survivor staircase, primary cap only
  if(mode=="xonly")policy=7,mode="bounded"; // no survivor staircase
  if(mode=="yonly")policy=8,mode="bounded";
- if(mode=="nofloor")disableFloor=true,mode="bounded";
  if(mode=="defer")speed=2,mode="bounded";
  if(mode=="idorder")changeOrder=true,mode="bounded";
  if(mode=="goal")settleEarly=false,mode="bounded";
@@ -75,7 +74,7 @@ int main(int argc,char**argv){
  if(mode.size()==2&&mode[0]=='r'&&isdigit(mode[1])){shuffleSeed=stoi(mode.substr(1));mode="bounded";}
  if(mode=="a")policy=0,mode="bounded";
  if(mode=="b")policy=1,mode="bounded";
- if(mode=="refresh")refresh=true,mode="bounded";
+ if(mode=="frozen")refresh=false,mode="bounded";
  if(mode=="bulk")bulk=true,mode="bounded";
  if(mode.size()==4&&mode[0]=='p'){
   pooling=mode[1]=='1';truncateRegion=mode[2]=='1';connectivity=mode[3]=='1';mode="bounded";

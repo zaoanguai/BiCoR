@@ -1,0 +1,159 @@
+% Editable component drawing for the two-column manuscript. Coordinates in pt.
+% Registration builds two kinds of state. Fallback also refreshes the fixed-support table.
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{ink}{RGB}{37,56,70}
+\definecolor{interval}{RGB}{33,105,139}
+\definecolor{orangeink}{RGB}{148,70,25}
+\definecolor{inactive}{RGB}{221,226,231}
+\tikzset{
+  flow/.style={->,draw=ink!75,line width=.65pt},
+  link/.style={->,>=Stealth,draw=interval,line width=.7pt,shorten >=2.7pt,shorten <=2.7pt},
+  frame/.style={draw=ink!75,thin,rounded corners=1.6pt,fill=inactive!55},
+  vertex/.style={draw=interval,fill=white,circle,inner sep=0pt,minimum size=5pt,thin},
+  smalltype/.style={font=\fontsize{8}{9}\selectfont},
+  accent/.style={draw=orangeink,fill=orangeink!9,line width=.8pt,rounded corners=2pt}}
+\newcommand{\closure}{
+ \draw[ink!60,line width=1.1pt] (1,5)--(30,5) (1,22)--(30,22);
+ \draw[ink!45,dashed] (1,13.5)--(30,13.5);
+ \draw[ink,line width=1.1pt] (10,8)--(10,19) (21,8)--(21,19);
+ \draw[orangeink,fill=white,rounded corners=1pt] (5,11) rectangle (26,16);
+ \foreach \x in {6,11,16,21}\fill[orangeink] (\x,11)--++(2,0)--++(3,5)--++(-2,0)--cycle;
+}
+\newcommand{\checks}{
+  \draw[draw=ink!65,fill=white,rounded corners=1pt] (-6,-9) rectangle (6,9);
+  \draw[ink!60,line width=1.2pt] (-3,9)--(3,9);
+  \foreach \y in {5.5,1.9,-5.3}{
+    \draw[interval,line width=.85pt,line join=round] (-4.3,\y)--(-3.1,\y-1.05)--(-1.6,\y+1.1);
+    \draw[interval!75,line width=.75pt] (.3,\y)--(4,\y);
+  }
+  \draw[orangeink,line width=.85pt] (-4,-2.8)--(-1.9,-.7) (-4,-.7)--(-1.9,-2.8) (.3,-1.7)--(4,-1.7);
+}
+% The simple graph in Fig. 2. No parallel edges.
+\newcommand{\roadmap}{
+ \foreach \n/\x/\y in {s/0/0,u/15/7,x/36/15,v/15/-9,w/32/0,z/49/-9,t/68/0,r/35/-20}
+   \coordinate (\n) at (\x,\y);
+ \foreach \a/\b in {s/x,x/w,x/t,s/u,s/v,u/w,v/w,w/t,w/z,z/t}
+   \draw[link] (\a)--(\b);
+ \draw[link,draw=orangeink] (s) .. controls (2,31) and (66,31) .. (t);
+ \draw[link] (s) .. controls (2,-19) and (12,-20) .. (r);
+ \draw[link] (r) .. controls (56,-20) and (66,-18) .. (t);
+ \foreach \n in {s,u,v,w,z,r,t,x}\node[vertex] at (\n) {};
+ \node[left=3pt] at (s) {$s$}; \node[right=3pt] at (t) {$t$};
+}
+\newcommand{\groupicon}{
+  \foreach \y in {-9,0,9}{\draw[link](0,\y)--(21,0);\node[vertex]at(0,\y){};}
+  \node[vertex]at(21,0){};\node at(28,0){$t$};
+}
+\newcommand{\paths}{
+  \foreach \y in {-7,7}{
+    \draw[interval,line width=.9pt](0,0)--(12,\y)--(24,0);
+    \draw[interval,fill=white](12,\y)circle(2pt);
+  }
+  \node[vertex]at(0,0){};\node[vertex]at(24,0){};
+}
+% A schematic step function. Hatching marks a lost witness, not a search window.
+\newcommand{\steps}[1]{
+  \draw[ink!50,thin](-3,24)|-(38,0);
+  \ifnum#1=1
+    \fill[orangeink!12](18,0)rectangle(27,17);
+    \foreach \y in {0,4,8,12}\draw[orangeink!70,thin](18,\y)--++(9,5);
+    \draw[orangeink,densely dashed](18,17)--(18,12)-|(27,7);
+    \draw[orangeink,line width=1pt](16,10)--(20,14) (16,14)--(20,10);
+  \else
+    \draw[interval,line width=1pt](18,17)--(18,12)-|(27,7);
+    \fill[interval](18,12)circle(1.6pt);
+  \fi
+  \draw[interval,line width=1pt](0,22)-|(9,17)--(18,17) (27,7)--(37,7);
+  \foreach \x/\y in {0/22,9/17,27/7}\fill[interval](\x,\y)circle(1.6pt);
+}
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\fontsize{9}{10}\selectfont,align=center,
+  inner sep=1pt,>=Stealth,text=ink,
+  store/.style={draw=interval,rounded corners=2pt,fill=interval!6,line width=.75pt},
+  read/.style={->,draw=interval,line width=.8pt,rounded corners=3pt},
+  tag/.style={font=\bfseries\fontsize{10}{11}\selectfont,text=interval}]
+ % Initial reverse labels feed both the clipped table and the fresh skyline sweeps.
+ \node[tag]at(37,164){Registration};
+ \begin{scope}[shift={(13,137)},scale=.71]\roadmap\end{scope}
+ \node at(37,111){Graph and queries};
+ \draw[flow](78,135)--(93,135);
+ \begin{scope}[shift={(100,135)}]\groupicon\end{scope}
+ \node at(114,111){Group by $t$};
+ \draw[flow](134,135)--(154,135);
+ \begin{scope}[shift={(166,135)},scale=1.18]\paths\end{scope}
+ \node at(180,111){Reverse labels};
+ \node at(180,100){Extremes $r_s,b_s$};
+ \draw[flow](200,135)--(232,135);
+ \fill[ink!75](216,135)circle(1.4pt);
+ \draw[flow,rounded corners=4pt](216,135)|-(470,164)--(470,154);
+ \node[fill=white,inner xsep=5pt]at(327,164){Initial skyline search (TCS) per pair};
+ \draw[store](233,105)rectangle(405,153);
+ \begin{scope}[shift={(242,117)}]
+  \foreach \x/\y in {0/0,1/0,2/1,1/2,2/2}\fill[interval!38](9*\x,8*\y)rectangle++(9,8);
+  \draw[interval!80,xstep=9pt,ystep=8pt](0,0) grid (27,24);
+ \end{scope}
+ \node[text=interval]at(337,145){\textbf{Shared lower bounds}};
+ \node at(337,129){$R_t=\max\limits_{s\in S_t^+}r_s,\quad B_t=\max\limits_{s\in S_t^+}b_s$};
+ \node at(337,112.5){Fixed support per $t$};
+ \draw[frame](418,105)rectangle(548,153);
+ \begin{scope}[shift={(427,117)},scale=.92]\steps{0}\end{scope}
+ \node at(504,141){Path skylines};
+ \node at(504,129){Witness paths};
+ \node at(504,117){Edge postings $I(e)$};
+ % Queries read postings and witnesses separately from the cached labels.
+ \draw[read](436,105)--(436,91)--(91,91)--(91,73);
+ \draw[read](148,91)--(148,74);
+ \fill[interval](148,91)circle(1.25pt);
+ \node[fill=white,text=interval,inner xsep=3pt]at(200,91){Postings and witnesses};
+ \draw[read,preaction={draw=white,line width=4pt,-}](380,104.5)--(380,76);
+ \node[text=interval]at(348,83){Reuse $(h,g)$};
+ % Batch routing and the two pruning tests.
+ \node[tag]at(37,91){Each batch};
+ \begin{scope}[shift={(16,45)}]\closure\end{scope}
+ \node at(32,34){Delete $\Delta$};
+ \draw[flow](52,59)--(69,59);
+ \begin{scope}[shift={(77,59)}]\groupicon\end{scope}
+ \node at(91,34){Route via $I(e)$};
+ \node at(91,23){Group by $t$};
+ \draw[flow](112,59)--(131,59);
+ \begin{scope}[shift={(148,59)},scale=1.23]\checks\end{scope}
+ \node at(148,34){Check};
+ \node at(148,23){witnesses};
+ \draw[flow](165,59)--(186,59);
+ \begin{scope}[shift={(196,47)}]\steps{1}\end{scope}
+ \node at(213,34){Witness-derived};
+ \node at(213,23){envelope $E$};
+ \draw[flow](237,59)--(262,59);
+ \draw[store](263,41)rectangle(420,75);
+ \node at(302,65){Dominance $D$};
+ \node at(302,51){$E^+=\min\{E,D\}$};
+ \draw[flow,draw=interval](336,58)--(347,58);
+ \node[text=interval]at(382,65){\textbf{Contour repair}};
+ \node at(382,51){Shared limit $L$};
+ \draw[flow](420,58)--(479,58);
+ \node at(449,66){Complete};
+ \node at(449,49){Merge paths};
+ \node at(514,58){\textbf{Update state}};
+ \draw[read](514,67)--(514,104);
+ \node[text=interval]at(482,89){Write back};
+ % The group may run out of allowance before a pair enters repair.
+ % Only a nonempty set of reachable pending pairs triggers fallback.
+ \draw[flow,draw=orangeink,rounded corners=2pt](380,41)--(380,31)--(309,31)--(309,21);
+ \node[anchor=west,text=orangeink]at(384,31){$L$ exhausted};
+ \draw[accent](263,-6)rectangle(548,20);
+ \node at(309,7){Reachable pending\\pairs $A$};
+ \draw[flow,draw=orangeink](352,4)--(391,4);
+ \node[text=orangeink]at(371,12){$A\ne\emptyset$};
+ \node[text=orangeink]at(426,7){\textbf{Fresh labels}\\once per $t$};
+ \draw[flow,draw=orangeink](459,7)--(476,7);
+ \node at(511,7){TCS per pair};
+ \draw[flow,draw=orangeink](514,20)--(514,49);
+ % Reuse exactly the reverse labels computed for A; the support is fixed.
+ \draw[->,draw=orangeink,line width=1.08pt,rounded corners=3pt,
+       preaction={draw=white,line width=4pt,-}]
+ (426,-6)--(426,-17)--(252,-17)--(252,104);
+ \node[fill=white,inner xsep=5pt,text=orangeink]at(339,-17){\textbf{In-place bound refresh}};
+\end{tikzpicture}
+\end{document}

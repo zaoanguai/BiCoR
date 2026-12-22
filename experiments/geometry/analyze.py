@@ -66,7 +66,11 @@ def synthetic():
     seriesrow[code+'_17ms']=median(v['all17_ms'] for v in runs[-6:])
     for key in fields:seriesrow[code+'_'+key]=total(copies[0],key)
     allm[code]=copies
-    if code in ('d','p') and not seriesrow[code+'_retry']:assert seriesrow[code+'_scans']==base[code+'_free']
+    # The exact strip audit fixes registration bounds. Online arms may
+    # already have refreshed them during the initial exit deletion.
+    seriesrow[code+'_setup_raised']=whole[1]['raised']
+    if code in ('d','p') and not seriesrow[code+'_retry'] and not whole[1]['raised']:
+     assert seriesrow[code+'_scans']==base[code+'_free']
    if not base['rankarea']:assert all(seriesrow['d_'+f]==seriesrow['p_'+f] for f in fields)
    series.append(seriesrow)
    for j in range(16):

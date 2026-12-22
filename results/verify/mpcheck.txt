@@ -1,0 +1,2 @@
+MP+ internal-only=35225 later_wake=6344 pending_pair_versions=155118
+graphs=1000 cases=271182 comparisons=1084728 no_path=143204 same_cost_replacements=411 changed=48953 restarts=5850
