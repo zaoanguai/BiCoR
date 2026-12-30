@@ -1,0 +1,1 @@
+PASS graphs=1500 versions=5 OD-versions=258560 points=201244 unreachable=100389 multi-point=35887 solver-checks=775680

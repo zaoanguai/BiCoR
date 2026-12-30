@@ -50,7 +50,7 @@ int main(int argc,char**argv){
 
 
 
- assert(mode=="b"||mode=="bo"||mode=="g"||mode=="go"||mode=="a"||mode=="ao");
+ assert(mode=="tbda"||mode=="plus"||mode=="enh"||mode=="b"||mode=="bo"||mode=="g"||mode=="go"||mode=="a"||mode=="ao");
  groupProbe=false;connectivity=false;
  unique_ptr<Suite> a;
  cout<<"z,deleted,changed,dirty,groups,retry,sweeps,stops,scans,arcs,reverse,discard,cpu_ns,wall_ns,points,reachable,rss,base,peak,visited,raised,freed,repair_scans,id_hash,probes,complete,excluded,probe_edges,late,unreachable,prep_edges,learn,prep_calls,joins,tunes,back_scans\n";

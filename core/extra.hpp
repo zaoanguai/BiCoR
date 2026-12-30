@@ -206,11 +206,14 @@ struct Adaptive{
   return mask.merge(move(out));
  }
 };
+#include "newsolvers.hpp"
 struct Suite : Engine {
+ unique_ptr<More> more;
  bool aa,share,outer;
  unique_ptr<Boba> bo;unique_ptr<Adaptive> adapt;
  Suite(const Snapshot& f,const Pairs& od,string m):Engine(f,od,"bounded"),aa(m[0]=='a'),share(m[0]=='g'),outer(m.back()=='o'){
-  if(aa)adapt=make_unique<Adaptive>(f.g.size(),H.size());
+  if(m=="tbda"||m=="plus"||m=="enh")more=make_unique<More>(m,f.g.size());
+  else if(aa)adapt=make_unique<Adaptive>(f.g.size(),H.size());
   else bo=make_unique<Boba>(f.g.size(),share);
  }
  vector<int> process(const Snapshot& f,bool init){
@@ -237,6 +240,7 @@ struct Suite : Engine {
    if(share&&!ready.empty()){scratch.setup(f.r,t,srcs,nullptr);++sweeps;}
    for(int i:ready){
     int s=od[i].first;
+    if(more){++sweeps;F[i]=more->solve(f,s,t,scratch);continue;}
     F[i]=aa?adapt->solve(f,s,t,F[i],!init&&outer,H[g],g):
        bo->solve(f,s,t,F[i],!init&&outer,share?&scratch:nullptr);
    }

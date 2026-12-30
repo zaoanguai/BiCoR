@@ -1,0 +1,43 @@
+\documentclass[tikz,border=1.5pt]{standalone}
+\usepackage{libertine}
+\definecolor{ink}{HTML}{233F55}
+\definecolor{sea}{HTML}{006D70}
+\definecolor{amber}{HTML}{B4481B}
+\definecolor{blue}{HTML}{315F9C}
+\newcommand{\pfont}{\sffamily\fontsize{7.5}{8}\selectfont}
+\newcommand{\barvalue}[4]{%
+ \fill[#1] (#2,0) rectangle ++(15.6,#3);
+ \ifdim #3pt=0pt \draw[#1,line width=1pt] (#2,0)--++(15.6,0);\fi
+ \node[font=\sffamily\fontsize{6.95}{7.5}\selectfont] at (#2+7.8,#3+5) {#4};}
+\newcommand{\runpair}[6]{%
+ \pgfmathsetmacro{\sa}{#3*3.3}\pgfmathsetmacro{\sb}{#4*3.3}
+ \pgfmathsetmacro{\fa}{#5*.165}\pgfmathsetmacro{\fb}{#6*.165}
+ \pgfmathsetmacro{\pos}{#1*39+2.6}
+ \barvalue{blue}{\pos}{\sa}{#3}
+ \barvalue{amber}{\pos+17.2}{\sb}{#4}
+ \node at (\pos+16.4,-7) {#2};
+ \begin{scope}[xshift=142pt]
+ \barvalue{sea}{\pos}{\fa}{#5}
+ \barvalue{blue}{\pos+17.2}{\fb}{#6}
+ \node at (\pos+16.4,-7) {#2};
+ \end{scope}}
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,every node/.style={font=\pfont,text=ink,inner sep=0pt,outer sep=0pt}]
+ \foreach \x/\heading in {0/{(a) Update CPU saved (\%)},142/{(b) Fallback queries}}{
+  \begin{scope}[xshift=\x pt]
+  \node[font=\sffamily\bfseries\fontsize{8.3}{9}\selectfont] at (58,94) {\heading};
+  \node at (58,-18) {Failed runs};
+  \foreach \y in {16.5,33,49.5,66}{\draw[ink!18,line width=.35pt] (0,\y)--(116,\y);}
+  \draw[ink!75,line width=.4pt] (0,66)--(0,0)--(116,0);
+  \end{scope}}
+ \foreach \y/\pct/\countval in {0/0/0,16.5/5/100,33/10/200,49.5/15/300,66/20/400}{
+  \node[anchor=east] at (-3,\y) {\pct};
+  \node[anchor=east] at (139,\y) {\countval};
+ }
+ \foreach \x/\col/\name in {9/blue/{1 source},61/amber/{4 sources},158/sea/BiCoR,207/blue/BiCoR-P}{
+  \fill[\col] (\x,78) rectangle ++(7,6);
+  \node[anchor=west] at (\x+10,81) {\name};
+ }
+ \input{runs-data}
+\end{tikzpicture}
+\end{document}

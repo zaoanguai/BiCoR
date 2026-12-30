@@ -2,29 +2,34 @@
 
 **Maintaining Exact Path Skylines for Standing Queries under Edge Deletions**
 
-BiCoR maintains one witness path for each nondominated cost pair of a standing query. Queries sharing a destination reuse a sparse table of lower bounds across graph versions. After a deletion batch, witness postings route affected queries to a bounded contour search. Remaining reachable queries at each destination share a fresh distance computation.
+[Results for V41](RESULTS.md) · [Experiment guide](EXPERIMENTS.md) · [Search implementation](core/joint.hpp) · [Repair rules](core/projection.hpp) · [References](references.bib)
 
-[Paper tables](RESULTS.md) · [Experiment guide](EXPERIMENTS.md) · [Core implementation](core/joint.hpp) · [Pruning and repair](core/projection.hpp)
+This repository is the **v1.2.0** snapshot for manuscript **V41**. It includes the ten-network comparison, all six comparison methods, the internal recomputation control, paired ablations, projection experiments, editable figures and checks for reproducing the measurements. The [v1.1.0 snapshot](https://github.com/zaoanguai/BiCoR/tree/v1.1.0) preserves the V37 protocol.
 
-This static snapshot **v1.1.0** corresponds to manuscript revision V37. BiCoR uses the dominance-enhanced witness envelope and refreshes its shared bounds when fallback computes fresh distances. BiCoR-P tests the full projection for separated failures. A single failed run gives identical pruning thresholds. The [earlier snapshot](https://github.com/zaoanguai/BiCoR/tree/v1.0.0) remains available for the earlier protocol.
+BiCoR maintains a witness path for each nondominated cost pair. Queries with the same destination reuse sparse lower bounds across graph versions. After deletions, a witness index routes affected queries to a bounded contour search. BiCoR uses the dominance-enhanced witness envelope and refreshes shared bounds when fallback computes fresh distances. BiCoR-P uses interval projection for separated failures.
 
-## Results at a glance
+## Main comparison
 
-Across eight road networks and three deletion histories per network, BiCoR prepared fresh distances in 244 of 6,355 affected destination groups. Compared with grouped recomputation using the same witness index, it reduced reverse edge visits for distance preparation by 94.1%.
+Each method processes 512 standing queries and 100 updates per history. The ten DIMACS networks include CTR and USA. Over 30 histories, BiCoR prepared fresh distances for 277 of 8,182 affected destination groups.
 
-| CPU time (seconds) | Recompute | BiCoR | Savings |
-|---|---:|---:|---:|
-| All updates | 27.963 | 3.265 | 88.33% |
-| Registration and all updates | 31.196 | 6.682 | 78.58% |
+| Method | Update CPU (s) | Including registration (s) |
+|---|---:|---:|
+| Grouped L2 | 62.751 | 67.309 |
+| BOBA\* | 32.532 | 50.008 |
+| BOA\*enh | 29.376 | 42.476 |
+| T-BDA | 30.201 | 43.533 |
+| BDA+ | 24.993 | 36.072 |
+| Bi-objective Adaptive A\* | 13.978 | 20.157 |
+| **BiCoR** | **3.788** | **8.556** |
 
-Under targeted repeated closures, BiCoR-P saved 7.49% of matched multi-run repair CPU and 2.91% of full update CPU relative to BiCoR. [Table 6](RESULTS.md) reports the two measurements separately.
+BiCoR used 72.90% less update CPU and 57.55% less total CPU than our bi-objective adaptation of Adaptive A*. The [full results](RESULTS.md) distinguish the ten-network Recompute control in Table 4(a) from the separately timed eight-network component removals in Table 4(b).
 
-## Quick start
+## Offline reproduction
 
-Use 64-bit Linux with Bash, GNU Make, GCC with C++17, Python 3.13, NumPy, GNU coreutils, gzip and tar. The reference environment used GCC 11.4 and the archived replay was tested with Python 3.13 and NumPy 2.5.4. Python assertions and C++ assertions must remain enabled. The two offline commands below require no network, GPU, proprietary solver or external map archive after installing dependencies. Allow roughly 2 GiB of scratch disk for replay.
+Use 64-bit Linux, Bash, GNU Make, a C++17 compiler with libstdc++, Python 3.13, GNU coreutils, gzip, tar and diffutils. Allow 2 GiB of scratch space for offline replay. After installing NumPy, the verification commands run locally without downloading road maps.
 
 ```bash
-git clone --branch v1.1.0 --depth 1 https://github.com/zaoanguai/BiCoR.git
+git clone --branch v1.2.0 --depth 1 https://github.com/zaoanguai/BiCoR.git
 cd BiCoR
 sha256sum --quiet -c SHA256SUMS
 python3 -m venv .venv
@@ -34,34 +39,24 @@ python3 -m pip install -r requirements.txt
 ./reproduce.sh smoke
 ```
 
-- **records** reconstructs Tables 1–7 from archived measurements. It checks the plotting data, the complete updates in Table 6(b), 72 resampled-query runs and the synthetic scan identities. Expect `All summaries, manuscript rows and figure data match.`
-- **smoke** runs exhaustive checks, the posting-list stress test, the [Figure 2 example](results/verify/example.txt) and the roadmap prefix checks. Expect `All correctness checks match` followed by a temporary directory.
-- **plots** typesets Figures 1–4 in `work/plots/` from editable sources and plot data. Install pdfLaTeX, standalone, Libertine, TikZ and PGFPlots 1.18 or later.
+- `records` rebuilds summaries and table rows from archived observations and checks the figure data. The last line should read `Verified all five V41 tables and the data for Figures 3, 4 and 6.`
+- `ten-records` runs the ten-network stage alone. It independently reduces all 1,440 timing files and uses the stored supporting rows.
+- `smoke` compiles and tests the algorithms, witness index and worked example on small inputs. It ends with `All correctness checks match` and a directory.
+- `plots` typesets all six figures in `work/plots/`. Install pdfLaTeX, standalone, Libertine, TikZ and PGFPlots 1.18 or later.
 
-Use the archived records to reproduce reported timings. Fresh measurements depend on the host and its load.
+## Rerun on actual maps
 
-## Real road networks
-
-The original maps are maintained by the [BOAstar benchmark authors](https://github.com/jorgebaier/BOAstar). Obtain their [Maps archive](https://drive.google.com/file/d/1n95JsiNVCwHpQvu9kWLAlPyOUFkw9_jP/view) under the upstream terms. This repository distributes the experimental query histories and expected frontiers separately. Install curl, unzip and util-linux for map access and CPU affinity.
+Obtain the [BOAstar map archive](https://drive.google.com/file/d/1n95JsiNVCwHpQvu9kWLAlPyOUFkw9_jP/view) and follow the [CTR and USA instructions](EXPERIMENTS.md#large-maps). Upstream terms apply to the maps. Run the following from the repository root.
 
 ```bash
-./reproduce.sh maps
+MAPS_ZIP=/path/to/Maps.zip ./reproduce.sh maps
 ./reproduce.sh road
+DIMACS_DIR=/path/to/dimacs ./reproduce.sh large
+MAP=CTR ./reproduce.sh road
+JOBS=2 LANES=2 ./reproduce.sh ten
 ```
 
-If Drive requires interactive confirmation, download the ZIP in a browser and run `MAPS_ZIP=/absolute/path/to/Maps.zip ./reproduce.sh maps`. The script extracts only the eight required networks and checks their [SHA-256 digests](inputs/maps.sha256). The **road** test checks all 512 New York queries over 100 batches with BiCoR, Recompute and Grouped L2. It verifies answers, witnesses and nine aggregate work counters for each method.
-
-Run `LANES=2 ./reproduce.sh resample` to regenerate six query histories and time both methods for Section 7.4. The generator checks the resulting cases against the archived files.
-
-## Full measurement
-
-After the maps are available, run the following in the repository root.
-
-```bash
-JOBS=2 LANES=2 ./reproduce.sh full
-```
-
-This is a long CPU experiment with thousands of runs. Reserve a machine with at least 32 GiB of memory for two workers, several GiB of free disk and a large temporary directory. Reduce LANES to 1 on smaller hosts. JOBS controls compilation. LANES sets the worker count for the timing suites. The new measurements are written to a unique directory under `work/` and the archived measurements remain unchanged. See [the guide](EXPERIMENTS.md) for timing boundaries, method IDs, independent runs and the table-to-file mapping.
+The `road` check uses the first deletion history on NY by default. It runs all eight configurations and compares paths, costs and seven work counters with the archive. The `ten` command measures all ten networks. Use `support` for the separate supporting suites and `full` to run both campaigns. New measurements go into separate directories under `work/`. CPU and wall times depend on the host and load. See the [guide](EXPERIMENTS.md) for memory requirements, method IDs and how to regenerate reference answers.
 
 ## Attribution
 

@@ -20,10 +20,12 @@ bash "$base/tools/summarize.sh"
 )
 (cd figures; python3 "$base/figures/extract.py" "$out")
 python3 "$base/tools/tables.py" "$out" > RESULTS.md
-for d in main/tables geometry/tables rows;do diff -qr "$base/results/$d" "$d";done
-for f in figures/*.csv figures/networks.tex RESULTS.md;do cmp "$base/$f" "$f";done
+for d in main/tables geometry/tables;do diff -qr "$base/results/$d" "$d";done
+diff -qr "$base/results/support/rows" rows
+for f in figures/{NY,FLA}.csv; do cmp "$base/$f" "$f"; done
+for f in figures/latency.csv figures/networks.tex RESULTS.md; do cmp "$base/results/support/${f##*/}" "$f"; done
 cmp "$base/results/storage.csv" storage.csv
 python3 "$base/tools/audit.py" "$out"
 (cd "$base/results/resampled"; python3 "$base/tools/check_details.py" "$out")
-echo 'Tables 1–7 and all 72 resampled-query runs verified.'
-echo 'All summaries, manuscript rows and figure data match.'
+echo 'Support archive and all 72 resampled-query runs verified.'
+echo 'Paired ablations, scale, incrementality and projection results match.'

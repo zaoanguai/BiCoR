@@ -8,12 +8,13 @@
 \definecolor{blue}{HTML}{315F9C}
 \begin{document}
 \begin{tikzpicture}[font=\sffamily\small,text=ink]
-\begin{semilogxaxis}[width=208pt,height=102pt,scale only axis,axis lines=left,axis line style={ink!75},tick align=outside,
- major grid style={ink!15},ymajorgrids,xtick={.1,1,10,100,1000},xticklabels={0.1,1,10,100,1000},ymin=0,ymax=102,xmin=.02,xmax=3000,
- ylabel={Batches completed (\%)},xlabel={Batch latency (ms)},tick label style={font=\sffamily\footnotesize},legend style={draw=none,at={(.5,1.04)},anchor=south,legend columns=2,font=\sffamily\footnotesize,/tikz/every even column/.append style={column sep=4pt}}]
+\begin{semilogxaxis}[width=207pt,height=95pt,scale only axis,axis lines=left,axis line style={ink!75},tick align=outside,
+ major grid style={ink!15},ymajorgrids,xtick={.1,1,10,100,1000,10000},xticklabels={0.1,1,10,100,1000,10000},ymin=0,ymax=102,xmin=.01,xmax=12500,
+ ylabel={Batches completed (\%)},xlabel={Batch latency (ms)},tick label style={font=\sffamily\footnotesize},legend style={draw=none,at={(.5,1.04)},anchor=south,legend columns=3,font=\sffamily\footnotesize,/tikz/every even column/.append style={column sep=3pt}}]
 \addplot[sea,very thick,const plot,no marks]table[x=d,y=rank,col sep=comma]{latency.csv};
-\addplot[amber,thick,dashdotted,const plot,no marks]table[x=rebuild,y=rank,col sep=comma]{latency.csv};
-\legend{BiCoR,Recompute}
+\addplot[blue,thick,dashed,const plot,no marks]table[x=adaptive,y=rank,col sep=comma]{latency.csv};
+\addplot[amber,thick,dashdotted,const plot,no marks]table[x=plus,y=rank,col sep=comma]{latency.csv};
+\legend{BiCoR,Bi-objective Adaptive A*,BDA+}
 \end{semilogxaxis}
 \end{tikzpicture}
 \end{document}
